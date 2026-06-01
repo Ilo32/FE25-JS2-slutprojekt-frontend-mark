@@ -23,6 +23,17 @@ export interface AppState {
   error: string | null
 }
 
+export interface User {
+  id: string
+  name: string
+  role: string
+}
+
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+}
+
 async function getCards(): Promise<Card[]> {
   try {
     const response = await fetch("http://localhost:3000/api/cards")
@@ -42,13 +53,13 @@ async function getCards(): Promise<Card[]> {
 async function getPeople(): Promise<string[]> {
   try {
     const response = await fetch("http://localhost:3000/api/users")
-    const result = await response.json()
+    const result = await response.json() as ApiResponse<User[]>
     
     if (!result.success) {
       throw new Error('Failed to fetch users')
     }
     
-    return result.data.map((user: any) => user.name)
+    return result.data.map((user: User) => user.name)
   } catch (error) {
     console.error('Error fetching users:', error)
     return []
@@ -209,5 +220,16 @@ export async function updateCard(
     console.error('Error updating card:', error)
     state.error = 'Failed to update card'
     return null
+  }
+}
+
+export async function refreshCards(state: AppState): Promise<Card[]> {
+  try {
+    const freshCards = await getCards()
+    state.cards = freshCards
+    return freshCards
+  } catch (error) {
+    console.error('Error refreshing cards:', error)
+    return state.cards
   }
 }

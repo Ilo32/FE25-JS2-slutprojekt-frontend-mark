@@ -1,4 +1,4 @@
-import type { Card } from '../state.ts'
+import type { Card, User } from '../state.ts'
 import { renderModal } from '../components/card-modal.ts';
 
 export function viewTask(card: Card) {
@@ -99,21 +99,21 @@ export function viewTask(card: Card) {
         throw new Error('Failed to fetch users');
       }
 
-      let users = await response.json();
+      let users = await response.json() as User[] | { data: User[] };
 
       if (!Array.isArray(users)) {
-        users = users.data || users.users || [];
+        users = Array.isArray(users.data) ? users.data : [];
       }
 
-      const filteredUsers = users.filter((user: any) => 
+      const filteredUsers = users.filter((user: User) => 
         user.role === card.category || user.role === card.category?.toLowerCase()
       );
 
-      filteredUsers.forEach((user: any) => {
+      filteredUsers.forEach((user: User) => {
         const option = document.createElement('option');
         option.value = user.id;
         option.textContent = user.name;
-        option.selected = card.assignee === user.id;
+        option.selected = card.assignee[0] === user.id;
         assigneeSelect.appendChild(option);
       });
 
@@ -144,7 +144,19 @@ export function viewTask(card: Card) {
   deleteBtn.className = 'modal-card-btn modal-card-btn-danger';
   deleteBtn.textContent = 'Delete';
 
-  actions.appendChild(deleteBtn);
+  function updateDeleteButton() {
+    if (card.columnId === 'done') {
+      if (!actions.contains(deleteBtn)) {
+        actions.appendChild(deleteBtn);
+      }
+    } else {
+      if (actions.contains(deleteBtn)) {
+        actions.removeChild(deleteBtn);
+      }
+    }
+  }
+
+  updateDeleteButton();
 
   const main = document.createElement('div');
   main.className = 'modal-card-main';
@@ -159,22 +171,46 @@ export function viewTask(card: Card) {
   document.body.appendChild(modal);
 
   statusSelect.addEventListener('change', async (e) => {
-    const newStatus = (e.target as HTMLSelectElement).value;
+    const rawStatus = (e.target as HTMLSelectElement).value;
+    const newStatus: Card['columnId'] = rawStatus === 'new' || rawStatus === 'doing' || rawStatus === 'done'
+      ? rawStatus
+      : 'new';
+    
+    if (newStatus === 'done') {
+      if (!card.assignee || card.assignee.length === 0) {
+        alert('Cannot move to done without an assignee');
+        statusSelect.value = card.columnId;
+        return;
+      }
+      if (card.columnId !== 'doing') {
+        alert('Card must be in doing status to move to done');
+        statusSelect.value = card.columnId;
+        return;
+      }
+    }
+    
     try {
+      const updatedCard: Card = {
+        ...card,
+        columnId: newStatus
+      };
+
       const response = await fetch(`http://localhost:3000/api/cards/${card.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...card,
-          columnId: newStatus
-        })
+        body: JSON.stringify(updatedCard)
       });
 
       if (!response.ok) {
         throw new Error('Failed to update card status');
       }
+
+      card.columnId = newStatus;
+      statusSelect.className = `detail-value status-${newStatus}`;
+      updateDeleteButton();
+      window.dispatchEvent(new CustomEvent('boardRefresh'));
 
     } catch (error) {
       console.error('Error updating card status:', error);
@@ -184,17 +220,29 @@ export function viewTask(card: Card) {
 
   assigneeSelect.addEventListener('change', async (e) => {
     const newAssignee = (e.target as HTMLSelectElement).value;
+    let newColumnId: Card['columnId'] = card.columnId;
+    
+    if (newAssignee) {
+      newColumnId = "doing";
+    } else {
+      if (card.columnId !== "done") {
+        newColumnId = "new";
+      }
+    }
+    
     try {
+      const updatedCard: Card = {
+        ...card,
+        columnId: newColumnId,
+        assignee: newAssignee ? [newAssignee] : []
+      };
+
       const response = await fetch(`http://localhost:3000/api/cards/${card.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...card,
-          columnId: "doing",
-          assignee: newAssignee || null
-        })
+        body: JSON.stringify(updatedCard)
       });
 
       if (!response.ok) {
@@ -202,6 +250,11 @@ export function viewTask(card: Card) {
       }
 
       card.assignee = newAssignee ? [newAssignee] : [];
+      card.columnId = newColumnId;
+      statusSelect.value = newColumnId;
+      statusSelect.className = `detail-value status-${newColumnId}`;
+      updateDeleteButton();
+      window.dispatchEvent(new CustomEvent('boardRefresh'));
     } catch (error) {
       console.error('Error updating card assignee:', error);
       assigneeSelect.value = card.assignee?.[0] || '';
@@ -224,7 +277,8 @@ export function viewTask(card: Card) {
         throw new Error('Failed to update card status');
       }
       
-      modal.remove()
+      modal.remove();
+      window.dispatchEvent(new CustomEvent('boardRefresh'));
 
     } catch (error) {
       console.error('Error updating card status:', error);

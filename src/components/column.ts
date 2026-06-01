@@ -1,7 +1,6 @@
 import { getCardsByStatus } from '../state.ts'
 import type { AppState } from '../state.ts'
 import { renderCard } from './card.ts'
-import { renderAddCardForm } from './add-card-form.ts'
 
 const statusLabels: Record<string, string> = {
   'new': 'New',
@@ -37,21 +36,6 @@ export async function renderColumn(status: string, state: AppState): Promise<HTM
 
   const formContainer = document.createElement('div')
   formContainer.className = 'form-container'
-
-  const addCardButton = document.createElement('button')
-  addCardButton.className = 'btn-add-card'
-  addCardButton.textContent = '+ Add Card'
-
-  const form = renderAddCardForm(status, state);
-  form.style.display = 'none'
-
-  addCardButton.addEventListener('click', () => {
-    addCardButton.style.display = 'none'
-    form.style.display = 'block'
-  })
-
-  formContainer.appendChild(addCardButton)
-  formContainer.appendChild(form)
 
   column.appendChild(header)
   column.appendChild(cardsContainer)

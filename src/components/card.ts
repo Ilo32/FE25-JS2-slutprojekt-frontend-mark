@@ -1,4 +1,4 @@
-import type { Card } from '../state.ts'
+import type { Card, User } from '../state.ts'
 import { viewTask } from './../modals/view-task.ts';
 
 export function renderCard(card: Card): HTMLDivElement {
@@ -41,14 +41,14 @@ export function renderCard(card: Card): HTMLDivElement {
         throw new Error('Failed to fetch users');
       }
 
-      let users = await response.json();
+      let users = await response.json() as User[] | { data: User[] };
 
       if (!Array.isArray(users)) {
-        users = users.data || users.users || [];
+        users = Array.isArray(users.data) ? users.data : [];
       }
       
-      if (card.assignee) {
-        const assignedUser = users.find((user: any) => user.id === card.assignee);
+      if (card.assignee.length > 0) {
+        const assignedUser = users.find((user: User) => user.id === card.assignee[0]);
 
         if (assignedUser) {
           const userIcon = document.createElement('div')

@@ -1,6 +1,8 @@
 import { renderModal } from '../components/card-modal.ts';
 
 export function renderAddUserModal() {
+    const content = document.createElement('div');
+
     const header = document.createElement('div');
     header.className = 'modal-card-header';
 
@@ -10,45 +12,62 @@ export function renderAddUserModal() {
 
     header.appendChild(title);
 
-    const form = document.createElement('form');
-    form.className = 'modal-card-form';
+    const main = document.createElement('div');
+    main.className = 'modal-card-main';
 
-    const nameGroup = document.createElement('div');
-    nameGroup.className = 'form-group';
+    const nameSection = document.createElement('div');
+    nameSection.className = 'modal-card-section';
 
-    const nameLabel = document.createElement('label');
+    const nameLabel = document.createElement('h3');
+    nameLabel.className = 'modal-card-section-title';
     nameLabel.textContent = 'Name';
-    nameLabel.htmlFor = 'user-name-input';
 
     const nameInput = document.createElement('input');
-    nameInput.id = 'user-name-input';
     nameInput.type = 'text';
-    nameInput.name = 'name';
-    nameInput.required = true;
+    nameInput.className = 'modal-card-input';
     nameInput.placeholder = 'Enter user name';
+    nameInput.required = true;
 
-    nameGroup.appendChild(nameLabel);
-    nameGroup.appendChild(nameInput);
+    nameSection.appendChild(nameLabel);
+    nameSection.appendChild(nameInput);
 
-    const roleGroup = document.createElement('div');
-    roleGroup.className = 'form-group';
+    main.appendChild(nameSection);
 
-    const roleLabel = document.createElement('label');
+    const sidebar = document.createElement('div');
+    sidebar.className = 'modal-card-sidebar';
+
+    const detailsLabel = document.createElement('h3');
+    detailsLabel.className = 'modal-card-section-title';
+    detailsLabel.textContent = 'Details';
+
+    const details = document.createElement('div');
+    details.className = 'modal-card-details';
+
+    const roleItem = document.createElement('div');
+    roleItem.className = 'modal-card-detail-item';
+
+    const roleLabel = document.createElement('span');
+    roleLabel.className = 'detail-label';
     roleLabel.textContent = 'Role';
-    roleLabel.htmlFor = 'user-role-input';
 
-    const roleInput = document.createElement('input');
-    roleInput.id = 'user-role-input';
-    roleInput.type = 'text';
-    roleInput.name = 'role';
-    roleInput.required = true;
-    roleInput.placeholder = 'Enter user role';
+    const roleSelect = document.createElement('select');
+    roleSelect.className = 'detail-value';
+    roleSelect.innerHTML = `
+        <option value="Designer">Designer</option>
+        <option value="Developer" selected>Developer</option>
+        <option value="Manager">Manager</option>
+        <option value="Product Owner">Product Owner</option>
+    `;
 
-    roleGroup.appendChild(roleLabel);
-    roleGroup.appendChild(roleInput);
+    roleItem.appendChild(roleLabel);
+    roleItem.appendChild(roleSelect);
 
-    form.appendChild(nameGroup);
-    form.appendChild(roleGroup);
+    details.appendChild(roleItem);
+
+    sidebar.appendChild(detailsLabel);
+    sidebar.appendChild(details);
+
+    main.appendChild(sidebar);
 
     const actions = document.createElement('div');
     actions.className = 'modal-card-actions';
@@ -66,16 +85,15 @@ export function renderAddUserModal() {
     actions.appendChild(cancelButton);
     actions.appendChild(submitButton);
 
-    const content = document.createElement('div');
     content.appendChild(header);
-    content.appendChild(form);
+    content.appendChild(main);
     content.appendChild(actions);
 
     const modal = renderModal(content);
 
     const handleSubmit = async () => {
         const name = nameInput.value.trim();
-        const role = roleInput.value.trim();
+        const role = roleSelect.value.trim();
 
         if (!name || !role) {
             alert('Please fill in all fields');
