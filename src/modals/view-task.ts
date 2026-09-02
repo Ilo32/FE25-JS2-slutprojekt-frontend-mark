@@ -89,7 +89,7 @@ export function viewTask(card: Card) {
   const placeholderOption = document.createElement('option');
   placeholderOption.value = '';
   placeholderOption.textContent = 'Select a person...';
-  placeholderOption.selected = !card.assignee;
+  placeholderOption.selected = !card.assignee || card.assignee.length === 0;
   assigneeSelect.appendChild(placeholderOption);
 
   (async () => {
@@ -113,7 +113,7 @@ export function viewTask(card: Card) {
         const option = document.createElement('option');
         option.value = user.id;
         option.textContent = user.name;
-        option.selected = card.assignee[0] === user.id;
+        option.selected = card.assignee?.[0] === user.id;
         assigneeSelect.appendChild(option);
       });
 
